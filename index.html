@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Morse PCB — Печатная плата азбуки Морзе</title>
 <style>
   :root {
@@ -26,8 +26,9 @@
     flex-direction: column;
     align-items: center;
     min-height: 100vh;
-    padding: 16px;
+    padding: 12px;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .header {
@@ -37,9 +38,9 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding: 12px 18px;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
     background: var(--pcb-bg);
     border: 2px solid var(--gold);
     border-radius: 8px;
@@ -47,7 +48,7 @@
   }
 
   .title {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     font-weight: bold;
     color: var(--gold);
     letter-spacing: 1px;
@@ -56,31 +57,32 @@
   .display-panel {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     background: #03120a;
-    padding: 8px 16px;
+    padding: 6px 12px;
     border: 1px solid var(--trace-off);
     border-radius: 6px;
     flex-grow: 1;
     max-width: 650px;
+    min-width: 200px;
   }
 
   .current-code {
-    font-size: 1.4rem;
+    font-size: 1.25rem;
     color: var(--led-on);
-    min-width: 90px;
+    min-width: 70px;
     font-weight: bold;
     letter-spacing: 3px;
   }
 
   .decoded-text {
-    font-size: 1.4rem;
+    font-size: 1.25rem;
     color: var(--trace-on);
     letter-spacing: 2px;
     overflow-x: auto;
     white-space: nowrap;
     flex-grow: 1;
-    min-height: 1.6rem;
+    min-height: 1.5rem;
   }
 
   .board-container {
@@ -94,17 +96,17 @@
     background-position: 0 0, 12px 12px;
     border: 3px solid var(--gold);
     border-radius: 12px;
-    padding: 10px;
+    padding: 8px;
     box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.7);
     position: relative;
-    overflow-x: auto;
+    overflow: hidden;
   }
 
   svg {
     width: 100%;
-    min-width: 860px;
     height: auto;
     display: block;
+    max-width: 100%;
   }
 
   .trace {
@@ -142,7 +144,6 @@
 
   .node-label {
     fill: #8ec9ad;
-    font-size: 13px;
     font-weight: bold;
     text-anchor: middle;
     dominant-baseline: central;
@@ -155,10 +156,10 @@
   }
 
   .controls {
-    margin-top: 14px;
+    margin-top: 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
     justify-content: center;
     align-items: center;
   }
@@ -167,14 +168,15 @@
     background: #0d3822;
     color: var(--text-main);
     border: 2px solid var(--gold);
-    padding: 12px 24px;
+    padding: 11px 20px;
     font-family: inherit;
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: bold;
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.1s;
     box-shadow: 0 4px 0 #04170d;
+    touch-action: manipulation;
   }
 
   button:active, button.pressed {
@@ -185,21 +187,31 @@
   }
 
   .btn-key {
-    min-width: 150px;
-    font-size: 1.2rem;
+    min-width: 145px;
+    font-size: 1.1rem;
   }
 
   .btn-secondary {
-    padding: 10px 16px;
-    font-size: 0.95rem;
+    padding: 9px 14px;
+    font-size: 0.9rem;
     border-color: #3a7d5c;
   }
 
   .legend {
-    margin-top: 10px;
-    font-size: 0.85rem;
+    margin-top: 8px;
+    font-size: 0.8rem;
     color: #7ab396;
     text-align: center;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 720px) {
+    body { padding: 8px; }
+    .header { padding: 10px 12px; }
+    .title { font-size: 1rem; }
+    .board-container { padding: 5px; }
+    .btn-key { min-width: 130px; padding: 10px 12px; }
+    .btn-secondary { padding: 9px 12px; }
   }
 </style>
 </head>
@@ -226,7 +238,7 @@
   </div>
 
   <div class="legend">
-    Управление: кнопки выше или клавиши <b>[ . / ← ]</b> для точки, <b>[ - / → ]</b> для тире, <b>[ Space ]</b> для пробела. Пауза 1.1 сек фиксирует букву.
+    Управление: кнопки выше или клавиши <b>[ . / ← ]</b> — точка, <b>[ - / → ]</b> — тире, <b>[ Space ]</b> — пробел. Пауза 1.1 сек фиксирует букву.
   </div>
 
 <script>
@@ -256,7 +268,31 @@
   const nodeElements = {};
   const traceElements = {};
 
-  function buildPCB() {
+  function isPortraitMobile() {
+    return window.innerWidth < 720 && window.innerHeight > window.innerWidth;
+  }
+
+  function clearSvg() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    Object.keys(nodeElements).forEach(k => delete nodeElements[k]);
+    Object.keys(traceElements).forEach(k => delete traceElements[k]);
+  }
+
+  function createHint(text, x, y, anchor = 'middle') {
+    const hint = document.createElementNS(SVG_NS, 'text');
+    hint.setAttribute('x', x);
+    hint.setAttribute('y', y);
+    hint.setAttribute('fill', '#d4af37');
+    hint.setAttribute('font-size', '14');
+    hint.setAttribute('font-weight', 'bold');
+    hint.setAttribute('text-anchor', anchor);
+    hint.setAttribute('dominant-baseline', 'central');
+    hint.textContent = text;
+    svg.appendChild(hint);
+  }
+
+  function buildTopDownPCB() {
+    svg.setAttribute('viewBox', '0 0 1000 520');
     const width = 1000;
     const levelY = [45, 130, 230, 345, 465];
 
@@ -276,7 +312,6 @@
       return { x, y };
     }
 
-    // Дорожки
     Object.keys(MORSE_TREE).forEach(path => {
       if (path === '') return;
       const parentPath = path.slice(0, -1);
@@ -293,19 +328,14 @@
       traceElements[path] = pathEl;
 
       if (path.length === 1) {
-        const hint = document.createElementNS(SVG_NS, 'text');
-        hint.setAttribute('x', (p1.x + p2.x) / 2 + (path === '.' ? -25 : 25));
-        hint.setAttribute('y', midY - 6);
-        hint.setAttribute('fill', '#d4af37');
-        hint.setAttribute('font-size', '14');
-        hint.setAttribute('font-weight', 'bold');
-        hint.setAttribute('text-anchor', 'middle');
-        hint.textContent = path === '.' ? '● (влево)' : '▬ (вправо)';
-        svg.appendChild(hint);
+        createHint(
+          path === '.' ? '● (влево)' : '▬ (вправо)',
+          (p1.x + p2.x) / 2 + (path === '.' ? -25 : 25),
+          midY - 6
+        );
       }
     });
 
-    // Узлы
     Object.keys(MORSE_TREE).forEach(path => {
       const { x, y } = getCoords(path);
       const g = document.createElementNS(SVG_NS, 'g');
@@ -321,16 +351,96 @@
       text.setAttribute('x', x);
       text.setAttribute('y', y);
       text.setAttribute('class', 'node-label');
-      if (path === '') text.setAttribute('font-size', '10');
+      text.style.fontSize = path === '' ? '10px' : '13px';
       text.textContent = MORSE_TREE[path];
 
       g.appendChild(circle);
       g.appendChild(text);
       svg.appendChild(g);
-
       nodeElements[path] = circle;
     });
+  }
 
+  function buildHorizontalPCB() {
+    svg.setAttribute('viewBox', '0 0 450 700');
+
+    const centerY = 350;
+    const leafSpacing = 42;
+    const xStart = 42;
+    const xEnd = 408;
+    const stepX = (xEnd - xStart) / 4;
+
+    function getCoords(path) {
+      const depth = path.length;
+      const x = xStart + depth * stepX;
+
+      const binary = depth === 0
+        ? 0
+        : parseInt(path.replace(/\./g, '0').replace(/-/g, '1'), 2);
+      const count = 1 << depth;
+      const spacing = leafSpacing * Math.pow(2, 4 - depth);
+      const offset = (binary - (count - 1) / 2) * spacing;
+
+      return { x, y: centerY + offset };
+    }
+
+    Object.keys(MORSE_TREE).forEach(path => {
+      if (path === '') return;
+      const parentPath = path.slice(0, -1);
+      const p1 = getCoords(parentPath);
+      const p2 = getCoords(path);
+
+      const midX = p1.x + (p2.x - p1.x) * 0.5;
+      const d = `M ${p1.x} ${p1.y} L ${midX} ${p1.y} L ${midX} ${p2.y} L ${p2.x} ${p2.y}`;
+
+      const pathEl = document.createElementNS(SVG_NS, 'path');
+      pathEl.setAttribute('d', d);
+      pathEl.setAttribute('class', 'trace');
+      svg.appendChild(pathEl);
+      traceElements[path] = pathEl;
+
+      if (path.length === 1) {
+        createHint(
+          path === '.' ? '●' : '▬',
+          midX - 10,
+          (p1.y + p2.y) / 2,
+          'end'
+        );
+      }
+    });
+
+    Object.keys(MORSE_TREE).forEach(path => {
+      const { x, y } = getCoords(path);
+      const g = document.createElementNS(SVG_NS, 'g');
+
+      const radius = path === '' ? 20 : (path.length === 4 ? 14 : 16);
+      const circle = document.createElementNS(SVG_NS, 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', radius);
+      circle.setAttribute('class', 'node-pad');
+
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', x);
+      text.setAttribute('y', y);
+      text.setAttribute('class', 'node-label');
+      text.style.fontSize = path === '' ? '10px' : (path.length === 4 ? '14px' : '15px');
+      text.textContent = MORSE_TREE[path];
+
+      g.appendChild(circle);
+      g.appendChild(text);
+      svg.appendChild(g);
+      nodeElements[path] = circle;
+    });
+  }
+
+  function buildPCB() {
+    clearSvg();
+    if (isPortraitMobile()) {
+      buildHorizontalPCB();
+    } else {
+      buildTopDownPCB();
+    }
     updateHighlights();
   }
 
@@ -340,7 +450,9 @@
       el.classList.remove('visited', 'current');
     });
 
-    nodeElements[''].classList.add(currentPath === '' ? 'current' : 'visited');
+    if (nodeElements['']) {
+      nodeElements[''].classList.add(currentPath === '' ? 'current' : 'visited');
+    }
 
     let acc = '';
     for (let i = 0; i < currentPath.length; i++) {
@@ -378,7 +490,6 @@
     clearTimeout(commitTimer);
     playTone(symbol === '-');
 
-    // Если уже набрано 4 символа — фиксируем букву и начинаем новую
     if (currentPath.length >= 4) {
       commitLetter();
     }
@@ -398,7 +509,6 @@
     updateHighlights();
   }
 
-  // ---- Кнопки ----
   const btnDot = document.getElementById('btnDot');
   const btnDash = document.getElementById('btnDash');
 
@@ -424,7 +534,6 @@
     e.target.textContent = soundEnabled ? '🔊 ЗВУК: ВКЛ' : '🔇 ЗВУК: ВЫКЛ';
   });
 
-  // ---- Клавиатура ----
   document.addEventListener('keydown', (e) => {
     if (e.repeat) return;
 
@@ -457,6 +566,12 @@
     if (e.key === '-' || e.key === 'ArrowRight') {
       btnDash.classList.remove('pressed');
     }
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(buildPCB, 150);
   });
 
   buildPCB();
